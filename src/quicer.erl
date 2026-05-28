@@ -73,6 +73,7 @@
     async_send/3,
     recv/2,
     async_send_dgram/2,
+    async_send_dgram/3,
     send_dgram/2,
     shutdown_stream/1,
     shutdown_stream/2,
@@ -869,6 +870,19 @@ do_recv(Stream, Count, Buff) ->
 async_send_dgram(Conn, Data) ->
     quicer_nif:send_dgram(Conn, Data, _IsSyncRel = 1).
 
+%% @doc Sending Unreliable Datagram with optional send-state reports.
+%%
+%% By default `async_send_dgram/2` sends datagram state messages back to the
+%% caller. Set `{report_send_state, false}` when the caller only needs schedule
+%% acceptance and wants to avoid one BEAM message per DATAGRAM state transition.
+-spec async_send_dgram(connection_handle(), binary(), [{report_send_state, boolean()}]) ->
+    {ok, non_neg_integer()}
+    | {error, badarg | not_enough_mem | invalid_parameter | closed}
+    | {error, dgram_send_error, atom_reason()}.
+async_send_dgram(Conn, Data, Opts) ->
+    ReportSendState = proplists:get_value(report_send_state, Opts, true),
+    quicer_nif:send_dgram(Conn, Data, dgram_send_flags(ReportSendState)).
+
 %% @doc Sending Unreliable Datagram
 %%  return error only if sending could not be scheduled such as
 %%  not_enough_mem, connection is already closed or wrong args.
@@ -895,6 +909,11 @@ send_dgram(Conn, Data) ->
         E ->
             E
     end.
+
+dgram_send_flags(true) ->
+    1;
+dgram_send_flags(false) ->
+    0.
 
 %% @doc Probe conn state with 0 len dgram.
 -spec probe(connection_handle(), timeout()) -> probe_res().

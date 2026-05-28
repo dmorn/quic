@@ -139,16 +139,20 @@ handle_dgram_send_state_event(QuicerConnCTX *c_ctx,
       = (QuicerDgramSendCTX *)(Event->DATAGRAM_SEND_STATE_CHANGED
                                    .ClientContext);
 
-  ERL_NIF_TERM ConnHandle = enif_make_resource(c_ctx->env, c_ctx);
-  ERL_NIF_TERM props_name[] = { ATOM_STATE };
-  ERL_NIF_TERM props_value[] = { atom_dgram_send_state(state) };
-  ERL_NIF_TERM report = make_event_with_props(c_ctx->env,
-                                              ATOM_DGRAM_SEND_STATE,
-                                              ConnHandle,
-                                              props_name,
-                                              props_value,
-                                              1);
-  enif_send(NULL, &dgram_send_ctx->caller, NULL, report);
+  if (dgram_send_ctx->is_sync)
+    {
+      ERL_NIF_TERM ConnHandle = enif_make_resource(c_ctx->env, c_ctx);
+      ERL_NIF_TERM props_name[] = { ATOM_STATE };
+      ERL_NIF_TERM props_value[] = { atom_dgram_send_state(state) };
+      ERL_NIF_TERM report = make_event_with_props(c_ctx->env,
+                                                  ATOM_DGRAM_SEND_STATE,
+                                                  ConnHandle,
+                                                  props_name,
+                                                  props_value,
+                                                  1);
+
+      enif_send(NULL, &dgram_send_ctx->caller, NULL, report);
+    }
 
   if (QUIC_DATAGRAM_SEND_LOST_DISCARDED == state
       || QUIC_DATAGRAM_SEND_ACKNOWLEDGED == state
