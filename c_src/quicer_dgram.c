@@ -26,6 +26,7 @@ send_dgram(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[])
   ERL_NIF_TERM ebin = argv[1];
   ERL_NIF_TERM eFlags = argv[2];
   uint32_t sendflags;
+  uint32_t msquic_sendflags;
 
   CXPLAT_FRE_ASSERT(argc == 3);
 
@@ -54,6 +55,7 @@ send_dgram(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[])
         {
           dgram_send_ctx->is_sync = FALSE;
         }
+      msquic_sendflags = sendflags & ~1UL;
     }
   else
     {
@@ -92,7 +94,7 @@ send_dgram(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[])
   if (QUIC_FAILED(Status = MsQuic->DatagramSend(Connection,
                                                 &dgram_send_ctx->Buffer,
                                                 1,
-                                                QUIC_SEND_FLAG_NONE,
+                                                msquic_sendflags,
                                                 dgram_send_ctx)))
     {
       destroy_dgram_send_ctx(dgram_send_ctx);

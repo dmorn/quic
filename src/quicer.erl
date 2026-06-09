@@ -875,13 +875,18 @@ async_send_dgram(Conn, Data) ->
 %% By default `async_send_dgram/2` sends datagram state messages back to the
 %% caller. Set `{report_send_state, false}` when the caller only needs schedule
 %% acceptance and wants to avoid one BEAM message per DATAGRAM state transition.
--spec async_send_dgram(connection_handle(), binary(), [{report_send_state, boolean()}]) ->
+-spec async_send_dgram(
+    connection_handle(),
+    binary(),
+    [{report_send_state, boolean()} | {send_flags, send_flags()}]
+) ->
     {ok, non_neg_integer()}
     | {error, badarg | not_enough_mem | invalid_parameter | closed}
     | {error, dgram_send_error, atom_reason()}.
 async_send_dgram(Conn, Data, Opts) ->
     ReportSendState = proplists:get_value(report_send_state, Opts, true),
-    quicer_nif:send_dgram(Conn, Data, dgram_send_flags(ReportSendState)).
+    SendFlags = proplists:get_value(send_flags, Opts, ?QUIC_SEND_FLAG_NONE),
+    quicer_nif:send_dgram(Conn, Data, dgram_send_flags(ReportSendState, SendFlags)).
 
 %% @doc Sending Unreliable Datagram
 %%  return error only if sending could not be scheduled such as
@@ -910,10 +915,11 @@ send_dgram(Conn, Data) ->
             E
     end.
 
-dgram_send_flags(true) ->
-    1;
-dgram_send_flags(false) ->
-    0.
+dgram_send_flags(ReportSendState, SendFlags) when is_integer(SendFlags) ->
+    case ReportSendState of
+        true -> SendFlags bor 1;
+        false -> SendFlags
+    end.
 
 %% @doc Probe conn state with 0 len dgram.
 -spec probe(connection_handle(), timeout()) -> probe_res().

@@ -116,6 +116,9 @@
 -define(QUIC_SEND_FLAG_FIN                      , 16#0004).   % Indicates the request is the one last sent on the stream.
 -define(QUIC_SEND_FLAG_DGRAM_PRIORITY           , 16#0008).   % Indicates the datagram is higher priority than others.
 -define(QUIC_SEND_FLAG_DELAY_SEND               , 16#0010).
+-define(QUIC_SEND_FLAG_CANCEL_ON_LOSS           , 16#0020).
+-define(QUIC_SEND_FLAG_PRIORITY_WORK            , 16#0040).
+-define(QUIC_SEND_FLAG_CANCEL_ON_BLOCKED        , 16#0080).
 %% QUICER SEND FLAG
 -define(QUICER_SEND_FLAG_SYNC                   , 16#1000).
 
